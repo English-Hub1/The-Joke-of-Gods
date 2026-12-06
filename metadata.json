@@ -1,0 +1,8 @@
+{
+  "name": "The Joke of Gods — Expanded Edition",
+  "description": "Expanded five-part, fifteen-chapter edition of The Joke of Gods by Walusimbi Leon (53,600+ words), featuring an archival editorial reader and full manuscript export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
