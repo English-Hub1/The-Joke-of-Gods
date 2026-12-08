@@ -82,14 +82,14 @@ def build_all_shorts(
     bitrate: str = "128k",
     audio_bitrate: str = "128k",
     whisper_model: str = "base.en",
-    font_size: int = 72,
-    alignment: int = 2,
-    margin_v: int = 620,
-    margin_l: int = 70,
-    margin_r: int = 70,
-    line_wrap_chars: int = 15,
-    max_words: int = 4,
-    max_chars: int = 26,
+    font_size: int = 96,
+    alignment: int = 5,
+    margin_v: int = 0,
+    margin_l: int = 60,
+    margin_r: int = 60,
+    line_wrap_chars: int = 13,
+    max_words: int = 3,
+    max_chars: int = 22,
     fps: int = 12,
     preset: str = "superfast",
     crf: int = 23,
@@ -288,14 +288,11 @@ def build_all_shorts(
         )
         write_srt_subtitles(phrases, srt_path, pause_clear_sec=0.55)
 
-        # 4. Render 1080x1920 YouTube Short with blurred cosmos + top cover card + live captions
+        # 4. Render full-bleed 1080x1920 YouTube Short with 9:16 cover + large centered live captions
         ass_escaped = str(ass_path).replace("\\", "/").replace(":", "\\:")
-        filter_complex = (
-            "[0:v]split=2[bg][fg];"
-            "[bg]scale=1080:1920:force_original_aspect_ratio=increase,"
-            "crop=1080:1920,boxblur=24:4,eq=brightness=-0.24:saturation=0.95[bgdark];"
-            "[fg]scale=1080:-1[cover];"
-            f"[bgdark][cover]overlay=0:110,ass={ass_escaped},format=yuv420p[vout]"
+        vf_chain = (
+            "scale=1080:1920:force_original_aspect_ratio=increase,"
+            f"crop=1080:1920,ass={ass_escaped},format=yuv420p"
         )
 
         _run_checked(
@@ -306,10 +303,10 @@ def build_all_shorts(
                 "-framerate", str(fps),
                 "-i", str(cover_path),
                 "-i", str(clip_mp3),
-                "-filter_complex", filter_complex,
-                "-map", "[vout]",
+                "-map", "0:v:0",
                 "-map", "1:a:0",
                 "-t", f"{clip_dur:.3f}",
+                "-vf", vf_chain,
                 "-c:v", "libx264",
                 "-tune", "stillimage",
                 "-preset", preset,
@@ -363,14 +360,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--bitrate", default=os.environ.get("BITRATE", "128k"))
     parser.add_argument("--audio-bitrate", default=os.environ.get("AUDIO_BITRATE", "128k"))
     parser.add_argument("--model", default=os.environ.get("WHISPER_MODEL", "base.en"))
-    parser.add_argument("--font-size", type=int, default=int(os.environ.get("FONT_SIZE", "72")))
-    parser.add_argument("--alignment", type=int, default=int(os.environ.get("ALIGNMENT", "2")))
-    parser.add_argument("--margin-v", type=int, default=int(os.environ.get("MARGIN_V", "620")))
-    parser.add_argument("--margin-l", type=int, default=70)
-    parser.add_argument("--margin-r", type=int, default=70)
-    parser.add_argument("--line-wrap-chars", type=int, default=15)
-    parser.add_argument("--max-words", type=int, default=4)
-    parser.add_argument("--max-chars", type=int, default=26)
+    parser.add_argument("--font-size", type=int, default=int(os.environ.get("FONT_SIZE", "96")))
+    parser.add_argument("--alignment", type=int, default=int(os.environ.get("ALIGNMENT", "5")))
+    parser.add_argument("--margin-v", type=int, default=int(os.environ.get("MARGIN_V", "0")))
+    parser.add_argument("--margin-l", type=int, default=60)
+    parser.add_argument("--margin-r", type=int, default=60)
+    parser.add_argument("--line-wrap-chars", type=int, default=13)
+    parser.add_argument("--max-words", type=int, default=3)
+    parser.add_argument("--max-chars", type=int, default=22)
     parser.add_argument("--fps", type=int, default=int(os.environ.get("FPS", "12")))
     parser.add_argument("--preset", default=os.environ.get("PRESET", "superfast"))
     parser.add_argument("--crf", type=int, default=int(os.environ.get("CRF", "23")))

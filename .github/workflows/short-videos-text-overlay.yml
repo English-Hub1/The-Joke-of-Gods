@@ -11,9 +11,9 @@ env:
   BITRATE: "128k"
   AUDIO_BITRATE: "128k"
   WHISPER_MODEL: "base.en"
-  FONT_SIZE: "72"
-  ALIGNMENT: "2"
-  MARGIN_V: "620"
+  FONT_SIZE: "96"
+  ALIGNMENT: "5"
+  MARGIN_V: "0"
   FPS: "12"
   PRESET: "superfast"
   CRF: "23"
@@ -58,6 +58,11 @@ jobs:
             --font-size "${{ env.FONT_SIZE }}" \
             --alignment "${{ env.ALIGNMENT }}" \
             --margin-v "${{ env.MARGIN_V }}" \
+            --margin-l 60 \
+            --margin-r 60 \
+            --line-wrap-chars 13 \
+            --max-words 3 \
+            --max-chars 22 \
             --fps "${{ env.FPS }}" \
             --preset "${{ env.PRESET }}" \
             --crf "${{ env.CRF }}"
