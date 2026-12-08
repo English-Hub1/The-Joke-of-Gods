@@ -1,0 +1,114 @@
+name: Short Videos Text Overlay
+
+on:
+  workflow_dispatch: # Manual trigger only
+
+permissions:
+  contents: write    # Grants write permission to publish the combined Release
+
+env:
+  SPEED: "0.85"
+  BITRATE: "128k"
+  AUDIO_BITRATE: "128k"
+  WHISPER_MODEL: "base.en"
+  FONT_SIZE: "72"
+  ALIGNMENT: "2"
+  MARGIN_V: "620"
+  FPS: "12"
+  PRESET: "superfast"
+  CRF: "23"
+
+jobs:
+  generate-short-videos:
+    name: Generate All 10 Short Videos & Publish Single Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies, FFmpeg, Fonts & Subtitle Tools
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install --quiet "kokoro==0.9.4" "numpy<2" scipy soundfile "faster-whisper>=1.0.3"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core >/dev/null
+
+      - name: Verify All 10 Short Scripts & Cover Photos
+        run: |
+          python3 YouTube/Shorts/build_short_videos.py --dry-run
+
+      - name: Generate Audio, Live Text Overlay & Render All 10 Short Videos
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          mkdir -p dist
+          python3 YouTube/Shorts/build_short_videos.py \
+            --output-dir dist \
+            --repo-prefix "${{ github.event.repository.name }}" \
+            --speed "${{ env.SPEED }}" \
+            --bitrate "${{ env.BITRATE }}" \
+            --audio-bitrate "${{ env.AUDIO_BITRATE }}" \
+            --model "${{ env.WHISPER_MODEL }}" \
+            --font-size "${{ env.FONT_SIZE }}" \
+            --alignment "${{ env.ALIGNMENT }}" \
+            --margin-v "${{ env.MARGIN_V }}" \
+            --fps "${{ env.FPS }}" \
+            --preset "${{ env.PRESET }}" \
+            --crf "${{ env.CRF }}"
+
+      - name: Upload All 10 Short Videos & SRTs Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: short-videos-text-mp4
+          path: |
+            dist/*.mp4
+            dist/*.srt
+
+      - name: Publish Single GitHub Release for All 10 Short Videos
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DATE_TAG=$(date +'%Y.%m.%d')
+          TAG="shorts-text-${DATE_TAG}"
+
+          COUNTER=1
+          FINAL_TAG="$TAG"
+          while gh release view "$FINAL_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; do
+            FINAL_TAG="${TAG}.${COUNTER}"
+            COUNTER=$((COUNTER+1))
+          done
+
+          python3 - <<'PY' > release_notes.md
+          import json
+          items = json.load(open("dist/shorts_summary.json", encoding="utf-8"))
+          lines = [
+              "YouTube Shorts pack (10 vertical 1080x1920 captioned videos) from *The Joke of Gods* by Walusimbi Leon, generated using Kokoro TTS (`af_heart`, speed `0.85`, `128k`) + `faster-whisper` synchronized word highlights + FFmpeg.",
+              "",
+              "| # | Title | Duration | Size | Video File |",
+              "|---|-------|----------|------|------------|",
+          ]
+          for item in items:
+              lines.append(
+                  f"| {item['num']:02d} | {item['title']} | {item['duration_sec']}s | {item['size_mb']} MB | `{item['mp4_name']}` |"
+              )
+          print("\n".join(lines))
+          PY
+
+          shopt -s nullglob
+          ASSETS=(dist/*.mp4 dist/*.srt)
+          if [ "${#ASSETS[@]}" -eq 0 ]; then
+            echo "::error::No short video assets found in dist/"
+            exit 1
+          fi
+
+          gh release create "$FINAL_TAG" \
+            "${ASSETS[@]}" \
+            --title "YouTube Shorts Pack (10 Videos) — ${DATE_TAG}" \
+            --notes-file release_notes.md \
+            --repo "${{ github.repository }}"

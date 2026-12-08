@@ -463,18 +463,22 @@ def write_ass_subtitles(
     font_size: int = 104,
     alignment: int = 5,
     margin_v: int = 0,
+    margin_l: int = 90,
+    margin_r: int = 90,
+    play_res_x: int = 1920,
+    play_res_y: int = 1080,
     line_wrap_chars: int = 19,
 ) -> int:
     """
     Write an ASS v4+ file where each phrase appears centered on screen and highlights
     the currently spoken word in warm gold as the audiobook plays.
     """
-    outline_px = max(18, int(round(font_size * 0.28)))
+    outline_px = max(16, int(round(font_size * 0.28)))
     header = "\n".join([
         "[Script Info]",
         "ScriptType: v4.00+",
-        "PlayResX: 1920",
-        "PlayResY: 1080",
+        f"PlayResX: {play_res_x}",
+        f"PlayResY: {play_res_y}",
         "ScaledBorderAndShadow: yes",
         "WrapStyle: 0",
         "",
@@ -488,7 +492,7 @@ def write_ass_subtitles(
         (
             f"Style: ReadAlong,{font_name},{font_size},{COLOR_UPCOMING_WORD},"
             f"{COLOR_ACTIVE_WORD},{BOX_BG_COLOR},{BOX_BG_COLOR},"
-            f"-1,0,0,0,100,100,0,0,3,{outline_px},0,{alignment},90,90,{margin_v},1"
+            f"-1,0,0,0,100,100,0,0,3,{outline_px},0,{alignment},{margin_l},{margin_r},{margin_v},1"
         ),
         "",
         "[Events]",
@@ -620,9 +624,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Hide caption overlay during silences longer than this many seconds.",
     )
     parser.add_argument("--font", default="DejaVu Sans", help="ASS font name.")
-    parser.add_argument("--font-size", type=int, default=104, help="ASS font size at 1080p.")
+    parser.add_argument("--font-size", type=int, default=104, help="ASS font size.")
     parser.add_argument("--alignment", type=int, default=5, help="ASS alignment (5 = middle-center, 2 = bottom-center).")
     parser.add_argument("--margin-v", type=int, default=0, help="ASS vertical margin.")
+    parser.add_argument("--margin-l", type=int, default=90, help="ASS left margin.")
+    parser.add_argument("--margin-r", type=int, default=90, help="ASS right margin.")
+    parser.add_argument("--play-res-x", type=int, default=1920, help="ASS canvas width.")
+    parser.add_argument("--play-res-y", type=int, default=1080, help="ASS canvas height.")
     parser.add_argument("--line-wrap-chars", type=int, default=19, help="Target chars before wrapping onto two lines.")
     return parser
 
@@ -681,6 +689,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         font_size=args.font_size,
         alignment=args.alignment,
         margin_v=args.margin_v,
+        margin_l=args.margin_l,
+        margin_r=args.margin_r,
+        play_res_x=args.play_res_x,
+        play_res_y=args.play_res_y,
         line_wrap_chars=args.line_wrap_chars,
     )
     print(f"Wrote {ass_count} live word events across {len(phrases)} phrases -> {args.output}")
